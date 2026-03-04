@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Power Method - Eigen Calculator</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Poppins',sans-serif;
+    background:#020617;
+    color:#e5e7eb;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 16px;
+}
+
+.container{
+    max-width:640px;
+    width:100%;
+    text-align:center;
+}
+
+.page{
+    display:none;
+}
+
+.page.active{
+    display:block;
+}
+
+.badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 18px;
+    border-radius:999px;
+    background:rgba(79,70,229,0.16);
+    border:1px solid rgba(129,140,248,0.6);
+    color:#c7d2fe;
+    font-size:0.9rem;
+    margin-bottom:24px;
+}
+
+.badge-icon{
+    width:18px;
+    height:18px;
+    border-radius:6px;
+    background:linear-gradient(135deg,#4f46e5,#a855f7);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:0.8rem;
+    color:white;
+}
+
+h1{
+    font-size:2.8rem;
+    font-weight:800;
+    margin-bottom:10px;
+    color:white;
+}
+
+.gradient{
+    background:linear-gradient(90deg,#6366f1,#a855f7);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+.subtitle{
+    color:#9ca3af;
+    margin-bottom:30px;
+}
+
+.panel{
+    margin-top:20px;
+    background:#0f172a;
+    border-radius:28px;
+    padding:28px;
+    border:1px solid rgba(148,163,184,0.35);
+    box-shadow:0 25px 80px rgba(15,23,42,0.85);
+}
+
+textarea{
+    width:100%;
+    height:140px;
+    padding:16px;
+    border-radius:18px;
+    border:1px solid rgba(148,163,184,0.4);
+    font-family:'Courier New',monospace;
+    background:#1e293b;
+    color:white;
+    resize:none;
+}
+
+textarea:focus{
+    outline:none;
+    border-color:#818cf8;
+}
+
+.btn{
+    margin-top:20px;
+    width:100%;
+    padding:16px;
+    border-radius:999px;
+    border:none;
+    font-size:1rem;
+    font-weight:600;
+    cursor:pointer;
+    color:white;
+    background:linear-gradient(90deg,#6366f1,#a855f7);
+}
+
+.results-box{
+    margin-top:20px;
+    padding:20px;
+    border-radius:20px;
+    background:#111827;
+    border:1px solid #f87171;
+    color:#fee2e2;
+}
+
+.eigenvalue{
+    font-size:1.8rem;
+    font-weight:700;
+}
+
+.eigenvector{
+    margin-top:10px;
+    font-family:'Courier New',monospace;
+    background:#1e3a8a;
+    padding:12px;
+    border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- PAGE 1 -->
+<div id="page1" class="page active">
+    <div class="badge">
+        <div class="badge-icon">⚙</div>
+        Power Method Calculator
+    </div>
+
+    <h1>Compute <span class="gradient">Dominant Eigenvalues</span></h1>
+    <p class="subtitle">
+        Enter a square matrix to calculate dominant eigenvalue and eigenvector.
+    </p>
+
+    <div class="panel">
+        <textarea id="matrix" placeholder="Example:
+1 2 3
+4 5 5
+6 7 8"></textarea>
+        <button class="btn" onclick="findEigen()">Find Eigenvalue</button>
+    </div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page2" class="page">
+    <div class="badge">
+        <div class="badge-icon">✓</div>
+        Calculation Complete
+    </div>
+
+    <h1><span class="gradient">Result</span></h1>
+
+    <div class="panel">
+        <div class="results-box">
+            <div>Eigenvalue</div>
+            <div class="eigenvalue">λ = <span id="eigenvalue"></span></div>
+
+            <div style="margin-top:15px;">Eigenvector</div>
+            <div class="eigenvector" id="eigenvector"></div>
+        </div>
+
+        <button class="btn" onclick="goBack()">Back</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+function findEigen(){
+    const matrixText=document.getElementById("matrix").value.trim();
+
+    if(!matrixText){
+        alert("Please enter matrix!");
+        return;
+    }
+
+    const lines=matrixText.split('\n')
+        .map(line=>line.trim())
+        .filter(line=>line.length>0)
+        .map(line=>line.split(/\s+/).map(Number));
+
+    const n=lines.length;
+
+    if(!lines.every(row=>row.length===n)){
+        alert("Enter valid square matrix!");
+        return;
+    }
+
+    const [eigenvalue,eigenvector]=powerMethod(lines,n);
+
+    document.getElementById("eigenvalue").innerText=eigenvalue.toFixed(3);
+    document.getElementById("eigenvector").innerText=
+        eigenvector.map(x=>x.toFixed(3)).join(", ");
+
+    document.getElementById("page1").classList.remove("active");
+    document.getElementById("page2").classList.add("active");
+}
+
+function goBack(){
+    document.getElementById("page2").classList.remove("active");
+    document.getElementById("page1").classList.add("active");
+}
+
+function powerMethod(A,n,maxIter=100,tol=1e-6){
+    let x=new Array(n).fill(1.0);
+
+    for(let iter=0;iter<maxIter;iter++){
+        let Ax=multiply(A,x);
+        let x_new=normalize(Ax);
+        let lambda=dot(x_new,Ax);
+
+        if(norm(sub(x_new,x))<tol){
+            return [lambda,x_new];
+        }
+
+        x=x_new;
+    }
+    return [0,x];
+}
+
+function multiply(A,v){
+    return A.map(row=>row.reduce((sum,val,i)=>sum+val*v[i],0));
+}
+
+function normalize(v){
+    const n=Math.sqrt(dot(v,v));
+    return v.map(x=>x/n);
+}
+
+function dot(a,b){
+    return a.reduce((sum,val,i)=>sum+val*b[i],0);
+}
+
+function sub(a,b){
+    return a.map((val,i)=>val-b[i]);
+}
+
+function norm(v){
+    return Math.sqrt(dot(v,v));
+}
+
+</script>
+
+</body>
+</html>

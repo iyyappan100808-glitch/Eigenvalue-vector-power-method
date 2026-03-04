@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Power Method Calculator</title>
+</head>
+<body>
+    <h2>Power Method - Eigenvalue & Eigenvector</h2>
+
+    <p>Enter matrix (space separated):</p>
+
+    <textarea id="matrix" rows="5" cols="30">
+1 2
+3 4
+    </textarea>
+    <br><br>
+
+    <button onclick="calculate()">Find Eigen Value</button>
+
+    <h3>Result:</h3>
+    <p id="result"></p>
+
+    <script>
+        async function calculate() {
+            const matrix = document.getElementById("matrix").value;
+
+            const response = await fetch("/power", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ matrix: matrix })
+            });
+
+            const data = await response.json();
+
+            document.getElementById("result").innerText =
+                "Eigen Value: " + data.eigenvalue +
+                "\nEigen Vector: " + data.eigenvector;
+        }
+    </script>
+
+</body>
+</html>
